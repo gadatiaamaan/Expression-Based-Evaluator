@@ -1,0 +1,6 @@
+*.o
+/calculator
+/test_calculator
+/test_sanitize
+*.dSYM/
+.DS_Store

@@ -1,52 +1,68 @@
-# Expression Evaluator Program
+# Expression Evaluator
 
-## Overview
-This program implements a basic expression evaluator in C++. It utilizes the Stack data structure implemented using the Array class to convert infix expressions to postfix notation and then evaluate them. The program also incorporates design patterns such as the Command Pattern for evaluating postfix expressions and the Abstract Factory Pattern for creating commands based on parsing the infix expression.
+[![CI](https://github.com/gadatiaamaan/Expression-Based-Evaluator/actions/workflows/ci.yml/badge.svg)](https://github.com/gadatiaamaan/Expression-Based-Evaluator/actions/workflows/ci.yml)
 
-## Features
-- Converts infix expressions to postfix notation.
-- Evaluates postfix expressions using the Command Pattern.
-- Handles operators (+, -, /, *, %), parentheses, and integers (positive and negative).
-- Accepts input from STDIN and outputs results to STDOUT.
-- The program runs continuously until the user enters "QUIT" (in all caps).
+A C++17 calculator that reads an expression such as `(2 + 3) * 4`, converts it to postfix notation, and works out the answer. It uses a stack and array written from scratch, and has no dependencies.
 
-## Usage
-### Compilation
-Compile the program using the `make` command.
-   `make`
+**The short version:** the [Overview](docs/OVERVIEW.md) covers what it does and how it's built, in two minutes.
 
-### Execution
-Run the program with the following command:
-    `./calculator`
+```
+> (2 + 3) * 4
+Postfix: 2 3 + 4 *
+Result:  20
 
-### Quitting
-To quit the program, enter `QUIT` (in all caps) when prompted for input.
-    `QUIT`
+> 3 * (1 + 2
+There is no ) to match the ( at position 5
+```
 
-## Technologies, Algorithms, and Concepts Used
+## Run it
 
-### Technologies:
+You need `make` and a C++17 compiler.
 
-- **C++**: The primary programming language used for implementing the expression evaluator. C++ provides features such as classes, templates, and standard libraries necessary for developing complex data structures and algorithms.
+```sh
+make run        # build and start the calculator
+make test       # run the tests
+make sanitize   # run the tests with memory and undefined behavior checks
+make leakcheck  # run the tests under Valgrind (Linux)
+```
 
-### Data Structures:
+To calculate a single expression, for example in a script:
 
-- **Stack**: Implemented using the Array class to handle the conversion of infix expressions to postfix notation and the evaluation of postfix expressions. The stack data structure enables efficient handling of operators and operands during expression evaluation.
+```sh
+make
+./calculator "(2 + 3) * 4"
+```
 
-### Design Patterns:
+## What it supports
 
-- **Command Pattern**: Utilized for evaluating postfix expressions. The Command Pattern decouples the request for evaluating commands from the execution of those commands, allowing for flexibility and extensibility in handling different types of expressions and operations.
+- `+`, `-`, `*`, `/`, `%`, and parentheses, with the usual order of operations
+- Negative numbers and expressions, such as `2 * -3` and `-(2 + 3)`
+- Whole numbers up to 64 bits. Division drops the remainder, as in C++, so `7 / 2` is 3.
 
-- **Abstract Factory Pattern**: Employed for creating commands based on parsing the infix expression. The Abstract Factory Pattern provides an interface for creating families of related objects without specifying their concrete classes, facilitating the creation of command objects dynamically based on the input expression.
+Spaces are optional. Anything that can't be calculated, such as dividing by zero or a result that doesn't fit, gives a message instead of a wrong answer.
 
-### Algorithms:
+## How it works
 
-- **Infix to Postfix Conversion**: Implemented using the shunting-yard algorithm to convert infix expressions to postfix notation. The algorithm iterates through the input expression, pushing operators onto a stack while maintaining their precedence and associativity, resulting in a postfix expression suitable for evaluation.
+1. **Convert.** The shunting-yard algorithm reads the expression once, from left to right. Numbers go straight to the result, and operators wait on a stack until everything that comes first is done. `2 + 3 * 4` becomes `2 3 4 * +`.
+2. **Calculate.** Postfix needs no parentheses or order of operations. Each number goes on a stack, and each operator takes its values from the stack and puts its result back.
 
-- **Postfix Expression Evaluation**: Employed a straightforward algorithm to evaluate postfix expressions. The program iterates through the postfix expression, pushing operands onto a stack and performing operations when encountering operators, resulting in the final result of the expression.
+Both steps take time in proportion to the length of the expression.
 
-### Concepts:
+## Design
 
-- **Expression Parsing**: Involves breaking down the input infix expression into tokens and interpreting them to construct the corresponding postfix expression. Expression parsing enables the program to handle complex mathematical expressions and operators in a structured manner.
+- **Command pattern:** each step of the calculation is an object with an `execute` function, so the calculator runs them without knowing what they do.
+- **Abstract Factory pattern:** the converter creates commands through an interface. The tests use this to swap in commands that write text instead of calculating, without changing the converter.
+- **Array and Stack:** the array grows by doubling and owns its memory through `std::unique_ptr`, so it can't leak or free the same memory twice.
+- **Overflow:** going past the largest whole number is undefined behavior in C++, so every operation checks that its result fits first.
 
-- **Object-Oriented Design**: Utilized object-oriented principles such as encapsulation, inheritance, and polymorphism to design and implement modular, reusable, and maintainable code for the expression evaluator program. Object-oriented design enhances code organization and facilitates future enhancements and modifications.
+## Files
+
+| File | Contents |
+| --- | --- |
+| `main.cpp` | Reads expressions and prints results |
+| `Calculator` | Runs the two steps |
+| `Converter` | The shunting-yard algorithm and checks for invalid expressions |
+| `Command.h` | The interfaces for commands and their factory |
+| `StackCommands` | The commands that calculate |
+| `Stack.h`, `Array.h` | The data structures |
+| `tests/test_calculator.cpp` | The tests |
